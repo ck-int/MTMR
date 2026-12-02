@@ -74,6 +74,23 @@ extension NSImage {
         return imageWithNewSize
     }
 
+    /// Scales the image down so it fits inside `maxSize`, keeping the aspect ratio.
+    ///
+    /// `resize(maxSize:)` picks the ratio from the orientation alone, so a 200x24 chart becomes 24x3.
+    /// This uses the smaller of the two ratios: wide content stays wide, tall content stays tall.
+    /// Images that already fit are returned as they are (never upscaled).
+    func fitted(in maxSize: NSSize) -> NSImage {
+        guard size.width > 0, size.height > 0 else { return self }
+        let scale = min(maxSize.width / size.width, maxSize.height / size.height)
+        guard scale < 1 else { return self }
+
+        let newSize = NSSize(width: max(1, (size.width * scale).rounded()),
+                             height: max(1, (size.height * scale).rounded()))
+        var imageRect = NSRect(origin: .zero, size: size)
+        guard let imageRef = cgImage(forProposedRect: &imageRect, context: nil, hints: nil) else { return self }
+        return NSImage(cgImage: imageRef, size: newSize)
+    }
+
     func rotateByDegreess(degrees: CGFloat) -> NSImage {
         var imageBounds = NSZeroRect; imageBounds.size = size
         let pathBounds = NSBezierPath(rect: imageBounds)

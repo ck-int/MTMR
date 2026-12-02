@@ -635,6 +635,8 @@ enum GeneralParameter {
     case background(_: NSColor)
     case title(_: String)
     case matchAppId(_: String)
+    case imageMaxWidth(_: CGFloat)
+    case fontSize(_: CGFloat)
 }
 
 struct GeneralParameters: Decodable {
@@ -648,6 +650,8 @@ struct GeneralParameters: Decodable {
         case background
         case title
         case matchAppId
+        case imageMaxWidth
+        case fontSize
     }
 
     init(from decoder: Decoder) throws {
@@ -679,6 +683,14 @@ struct GeneralParameters: Decodable {
 
         if let matchAppId = try container.decodeIfPresent(String.self, forKey: .matchAppId) {
             result[.matchAppId] = .matchAppId(matchAppId)
+        }
+
+        if let imageMaxWidth = try container.decodeIfPresent(CGFloat.self, forKey: .imageMaxWidth) {
+            result[.imageMaxWidth] = .imageMaxWidth(imageMaxWidth)
+        }
+
+        if let fontSize = try container.decodeIfPresent(CGFloat.self, forKey: .fontSize) {
+            result[.fontSize] = .fontSize(fontSize)
         }
 
         parameters = result
@@ -792,7 +804,10 @@ extension Data {
     }
 
     var image: NSImage? {
-        return NSImage(data: self)?.resize(maxSize: NSSize(width: 24, height: 24))
+        // Bound the height only: a script that returns a wide chart should keep its width and get a wider
+        // button, instead of being squashed into a 24x24 square. The item's `imageMaxWidth` then applies the
+        // final clamp, so ordinary square icons still render exactly as before.
+        return NSImage(data: self)?.fitted(in: NSSize(width: CGFloat.greatestFiniteMagnitude, height: 24))
     }
 }
 

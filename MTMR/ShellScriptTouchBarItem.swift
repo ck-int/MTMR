@@ -51,7 +51,7 @@ class ShellScriptTouchBarItem: CustomButtonTouchBarItem {
         // Apply returned text attributes (if they were returned) to our result string
         let helper = AMR_ANSIEscapeHelper.init()
         helper.defaultStringColor = NSColor.white
-        helper.font = "1".defaultTouchbarAttributedString.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+        helper.font = NSFont.systemFont(ofSize: fontSize)
         let title = NSMutableAttributedString.init(attributedString: helper.attributedString(withANSIEscapedString: rawTitle) ?? NSAttributedString(string: ""))
         title.addAttributes([.baselineOffset: 1], range: NSRange(location: 0, length: title.length))
         let newBackgoundColor: NSColor? = title.length != 0 ? title.attribute(.backgroundColor, at: 0, effectiveRange: nil) as? NSColor : nil
@@ -63,7 +63,7 @@ class ShellScriptTouchBarItem: CustomButtonTouchBarItem {
             }
             self?.attributedTitle = title
             if json {
-                self?.image = image
+                self?.image = self?.fitted(image)
             }
             self?.hidesEmptyOutput = scriptResult == ""
         }

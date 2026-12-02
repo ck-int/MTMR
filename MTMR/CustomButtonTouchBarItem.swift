@@ -100,6 +100,32 @@ class CustomButtonTouchBarItem: NSCustomTouchBarItem, NSGestureRecognizerDelegat
     /// The hourglass set by `showLoadingPlaceholder()`; removed again by the first non-empty title.
     private var loadingImage: NSImage?
 
+    /// Widest image the button shows, in points. 24 is the classic square Touch Bar glyph; raise it per
+    /// item (`"imageMaxWidth": 200`) to let a script draw a wide chart inside one button.
+    var imageMaxWidth: CGFloat = 24
+
+    /// Point size of the title. macOS uses 15; set it per item with `"fontSize": 13`.
+    var fontSize: CGFloat = 15
+
+    /// Fits `image` into this button's box before it is assigned, so a wide chart keeps its aspect ratio
+    /// instead of being squeezed into a 24pt square.
+    func fitted(_ image: NSImage?) -> NSImage? {
+        image?.fitted(in: NSSize(width: imageMaxWidth, height: 24))
+    }
+
+    /// Re-applies `fontSize` to every run that carries a font. Explicit `"fontSize"` items let scripts keep
+    /// the color attributes of their ANSI output while the text shrinks.
+    private func scaledFonts(of title: NSAttributedString) -> NSAttributedString {
+        guard fontSize != 15, title.length > 0 else { return title }
+        let font = NSFont.systemFont(ofSize: fontSize)
+        let result = NSMutableAttributedString(attributedString: title)
+        title.enumerateAttribute(.font, in: NSRange(location: 0, length: title.length)) { value, range, _ in
+            guard value != nil else { return }
+            result.addAttribute(.font, value: font, range: range)
+        }
+        return result
+    }
+
     var attributedTitle: NSAttributedString {
         didSet {
             // Only drop the image if it is still the placeholder: widgets such as CPU replace it with their
@@ -109,7 +135,7 @@ class CustomButtonTouchBarItem: NSCustomTouchBarItem, NSGestureRecognizerDelegat
                 if image === placeholder { image = nil }
             }
             button?.imagePosition = attributedTitle.length > 0 ? .imageLeading : .imageOnly
-            button?.attributedTitle = attributedTitle.touchBarTruncatingTitle
+            button?.attributedTitle = scaledFonts(of: attributedTitle).touchBarTruncatingTitle
             if previewChanges.observer != nil, !oldValue.isEqual(to: attributedTitle) { previewChanges.send() }
         }
     }
